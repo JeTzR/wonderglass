@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wonderglass — point your camera, learn what you see</title>
+<meta name="description" content="Point your camera at anything — rock, plant, sky, building — and Wonderglass explains what you're looking at. Powered by Pollinations.">
+<style>
+  :root{
+    --bg:#0e1512; --bg2:#131c17; --card:#182420; --card2:#1e2d26;
+    --line:#2a3b32; --ink:#e8efe9; --dim:#9db3a5; --faint:#5f7568;
+    --amber:#e8b04b; --amber2:#f2c76f; --moss:#7fb069; --sky:#79b8c9;
+    --danger:#e07a5f; --radius:14px;
+    --serif:Georgia,'Times New Roman',serif;
+    --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.55;
+       background-image:radial-gradient(1200px 500px at 70% -10%, rgba(232,176,75,.06), transparent 60%),
+                        radial-gradient(800px 400px at 0% 0%, rgba(127,176,105,.05), transparent 60%);}
+  a{color:var(--amber2)}
+  header{padding:20px 20px 8px;max-width:1100px;margin:0 auto;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+  .logo{font-family:var(--serif);font-size:26px;letter-spacing:.5px}
+  .logo b{color:var(--amber)}
+  .tag{color:var(--dim);font-size:14px}
+  main{max-width:1100px;margin:0 auto;padding:12px 20px 60px;display:grid;grid-template-columns:minmax(300px,460px) 1fr;gap:22px}
+  @media(max-width:880px){main{grid-template-columns:1fr}}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+  h2{margin:0 0 10px;font-size:15px;text-transform:uppercase;letter-spacing:1.5px;color:var(--dim);font-weight:600}
+  /* viewfinder */
+  .view{position:relative;aspect-ratio:4/3;background:#000;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+  .view video,.view img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .view .grid-lines{position:absolute;inset:0;pointer-events:none;opacity:.35;
+    background:linear-gradient(var(--line) 1px,transparent 1px) 0 33%/100% 33.4% no-repeat,
+               linear-gradient(var(--line) 1px,transparent 1px) 0 66%/100% 33.4% no-repeat,
+               linear-gradient(var(--line) 1px,transparent 1px) 33% 0/33.4% 100% no-repeat,
+               linear-gradient(var(--line) 1px,transparent 1px) 66% 0/33.4% 100% no-repeat}
+  .view .hint{position:absolute;bottom:10px;left:0;right:0;text-align:center;color:#fff;font-size:12.5px;
+    text-shadow:0 1px 3px #000;pointer-events:none}
+  .cambar{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+  .btn{appearance:none;border:1px solid var(--line);background:var(--card2);color:var(--ink);border-radius:10px;
+    padding:10px 14px;font-size:14px;cursor:pointer;transition:.15s}
+  .btn:hover{border-color:var(--faint);transform:translateY(-1px)}
+  .btn:active{transform:translateY(0)}
+  .btn.primary{background:var(--amber);border-color:var(--amber);color:#1c1405;font-weight:600}
+  .btn.primary:hover{background:var(--amber2);border-color:var(--amber2)}
+  .btn.ghost{background:transparent}
+  .btn.small{padding:6px 10px;font-size:13px}
+  .btn:disabled{opacity:.45;cursor:default;transform:none}
+  .btn.danger{color:var(--danger)}
+  .shutter{width:56px;height:56px;border-radius:50%;background:var(--amber);border:3px solid #1c1405;
+    box-shadow:0 0 0 3px var(--amber);cursor:pointer;flex:0 0 auto;display:grid;place-items:center}
+  .shutter:active{transform:scale(.94)}
+  .shutter svg{display:block}
+  /* modes */
+  .modes{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 4px}
+  .mode{border:1px solid var(--line);background:transparent;color:var(--dim);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
+  .mode.on{background:var(--moss);border-color:var(--moss);color:#0d130e;font-weight:600}
+  .mode:hover{color:var(--ink)}
+  select{background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:14px;width:100%}
+  label{font-size:13px;color:var(--dim)}
+  .row{display:flex;gap:10px;align-items:center}
+  .row>label{flex:0 0 auto}
+  .row select{flex:1 1 auto}
+  /* result */
+  #result{min-height:120px}
+  .empty{color:var(--faint);font-size:15px;padding:30px 6px;text-align:center}
+  .empty .big{font-family:var(--serif);font-size:20px;color:var(--dim);margin-bottom:8px}
+  .ident{font-family:var(--serif);font-size:24px;margin:2px 0 2px;line-height:1.2}
+  .status{color:var(--amber2);font-size:14.5px;margin-bottom:12px}
+  .block{border-left:3px solid var(--moss);padding:8px 0 8px 12px;margin:12px 0}
+  .block h3{margin:0 0 5px;font-size:12.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--dim)}
+  .block ul{margin:0;padding-left:18px}
+  .block li{margin:4px 0;font-size:14.5px}
+  .block.note{border-color:var(--amber)}
+  .block.safety{border-color:var(--danger)}
+  .block.next{border-color:var(--sky)}
+  .imgstrip{display:flex;gap:10px;align-items:flex-start;margin-bottom:6px}
+  .imgstrip img{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+  .imgstrip .cap{font-size:12.5px;color:var(--faint);max-width:220px}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  /* chat */
+  .chat{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+  .msg{display:flex;margin:10px 0;gap:10px}
+  .msg .who{flex:0 0 44px;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--faint);padding-top:3px}
+  .msg.user .who{color:var(--amber2)}
+  .msg .txt{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14.5px;white-space:pre-wrap;max-width:100%;overflow-wrap:anywhere}
+  .ask{display:flex;gap:8px;margin-top:10px}
+  .ask input{flex:1;background:var(--bg2);border:1px solid var(--line);border-radius:10px;color:var(--ink);padding:10px 12px;font-size:14px}
+  .ask input:focus{outline:none;border-color:var(--faint)}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--faint);border-top-color:var(--amber);border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:-2px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .thinking{color:var(--dim);font-size:14.5px;padding:8px 0}
+  /* journal */
+  .jr{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);align-items:center;cursor:pointer}
+  .jr:last-child{border-bottom:0}
+  .jr img{width:52px;height:52px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+  .jr .t{font-size:14.5px}
+  .jr .d{font-size:12.5px;color:var(--faint)}
+  .jr .x{margin-left:auto;color:var(--faint);cursor:pointer;font-size:18px;line-height:1;padding:4px}
+  .jr .x:hover{color:var(--danger)}
+  /* connect */
+  #connect{margin:14px 0 4px;padding:12px 14px;background:var(--bg2);border:1px dashed var(--line);border-radius:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  #connect.hide{display:none}
+  #connect .txt{flex:1 1 200px;font-size:13.5px;color:var(--dim)}
+  .kstat{font-size:13px;color:var(--moss);margin-top:8px;display:flex;gap:8px;align-items:center}
+  .kstat.bad{color:var(--danger)}
+  details{margin-top:10px}
+  details summary{cursor:pointer;color:var(--faint);font-size:13px}
+  details input{margin-top:8px;width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:10px;color:var(--ink);padding:9px 12px;font-size:13.5px;font-family:ui-monospace,Consolas,monospace}
+  .errbox{margin-top:10px;background:rgba(224,122,95,.08);border:1px solid rgba(224,122,95,.35);color:#f0b3a3;border-radius:10px;padding:10px 12px;font-size:13.5px}
+  footer{max-width:1100px;margin:0 auto;padding:10px 20px 40px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;color:var(--faint);font-size:13px}
+  footer a{display:inline-flex;align-items:center;gap:6px;color:var(--dim);text-decoration:none}
+  footer img{height:18px;width:auto;display:block}
+  .cost{font-size:12px;color:var(--faint);margin-top:8px}
+  .flash{animation:fl .5s ease}
+  @keyframes fl{0%{filter:brightness(2.2)}100%{filter:brightness(1)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">✳ <b>Wonder</b>glass</div>
+  <div class="tag">point your camera · learn what you see</div>
+</header>
+
+<main>
+  <section>
+    <div class="panel">
+      <h2>1 · Look</h2>
+      <div class="view" id="view">
+        <video id="cam" autoplay playsinline muted></video>
+        <div class="grid-lines"></div>
+        <div class="hint" id="camHint">Starting camera…</div>
+      </div>
+      <div class="cambar">
+        <button class="shutter" id="shutter" title="Capture" aria-label="Capture">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#1c1405" stroke-width="3"/></svg>
+        </button>
+        <button class="btn ghost" id="camToggle">Stop camera</button>
+        <button class="btn ghost" id="fileBtn">Use a photo…</button>
+        <input type="file" id="fileIn" accept="image/*" hidden>
+      </div>
+      <div class="modes" id="modes"></div>
+      <div class="row" style="margin-top:10px">
+        <label for="model">Model</label>
+        <select id="model">
+          <option value="openai/gpt-5.4-mini" selected>gpt-5.4-mini — quick &amp; cheap</option>
+          <option value="openai/gpt-5.4">gpt-5.4 — deeper</option>
+          <option value="google/gemini-3.8-flash">gemini-3.8-flash — fast, sharp eyes</option>
+          <option value="anthropic/claude-haiku-4.5">claude-haiku-4.5 — careful prose</option>
+          <option value="openai/gpt-4o-mini">gpt-4o-mini — budget fallback</option>
+        </select>
+      </div>
+      <div id="connect">
+        <div class="txt"><b>Connect your Pollinations account</b> to pay for lookups from your own balance — or paste an <code>sk_</code> key below.</div>
+        <polli-connect
+          label="Connect Pollinations"
+          budget="10"
+          expiry="7"
+          models="text"
+          permissions="profile,usage"
+          hide-buy-pollen>
+        </polli-connect>
+      </div>
+      <div class="kstat" id="kstat" hidden></div>
+      <details>
+        <summary>Advanced — paste an sk_ key</summary>
+        <input id="manualKey" type="password" placeholder="sk_… (kept in this tab only)" autocomplete="off">
+      </details>
+      <div class="cost">Lookups are billed to the connected Pollinations balance at the model's text rates (image input included).</div>
+    </div>
+
+    <div class="panel" style="margin-top:14px">
+      <h2>Field journal <span id="jcount" style="color:var(--faint)"></span></h2>
+      <div id="journal"><div class="empty" style="padding:14px 2px">Nothing pinned yet. Captures you keep appear here.</div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="panel" id="result">
+      <div class="empty">
+        <div class="big">What will you look at first?</div>
+        Pick a lens mode, point the camera, and tap the shutter.<br>
+        A geology read, a plant ID, a sky forecast — whatever you're staring at.
+      </div>
+      <div id="chat"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <a href="https://pollinations.ai/?ref=badge">
+    <img src="https://raw.githubusercontent.com/pollinations/pollinations/main/packages/ui/src/brand/badge-made-with.svg" alt="Made with pollinations.ai">
+  </a>
+  <span>Built for the “Point your camera and learn what you see” quest.</span>
+</footer>
+
+<script defer src="https://cdn.jsdelivr.net/npm/@pollinations/ui@0.1.0-alpha.20/dist/connect.js"></script>
+<script>
+(function(){
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const MODES = {
+    auto: { label:"Auto", sys: "You are Wonderglass, a curious field naturalist. Identify exactly what is in the photo and teach the person about it. Be specific about what you can actually see — never invent details the image doesn't show." },
+    rocks: { label:"🪨 Rocks & earth", sys: "You are Wonderglass in geology mode, like a pocket geologist. Identify the rock or formation if visible, explain what it is, how it formed, what to look for in the field, and any safe identification tips. If the photo is too close or too vague, say so and ask what's around it." },
+    plants: { label:"🌿 Plants & wildlife", sys: "You are Wonderglass in naturalist mode. Identify plants, trees, fungi, birds or animals to the best level you can defend from the photo (species if confident, else genus/family), and explain their life, habitat, and any useful field marks. Note what would confirm the ID." },
+    sky: { label:"🌤 Sky & weather", sys: "You are Wonderglass in sky mode, a reader of clouds, sun and weather. Describe what you see in the sky, what it likely means for the coming hours, and the science behind it." },
+    built: { label:"🏛 Buildings", sys: "You are Wonderglass in architecture mode. Identify the style, likely era and place if visible, notable structural or decorative features, and the story behind the building type. Be honest about what the photo can't show." },
+    food: { label:"🍽 Food & drink", sys: "You are Wonderglass in food mode. Identify the dish or ingredient, its likely origin, how it's made, how to judge its quality, and a pairing or next-recipe idea." },
+    made: { label:"⚙ Things", sys: "You are Wonderglass in maker mode. Identify the object or device, how it works, what it's for, and how to spot it being misused or wearing out." }
+  };
+  const state = { apiKey:null, mode:"auto", image:null, history:[], busy:false };
+
+  /* ---------- key plumbing ---------- */
+  const pc = document.querySelector("polli-connect");
+  const kstat = $("#kstat");
+  function setKey(k, via){
+    state.apiKey = k || null;
+    $("#connect").classList.toggle("hide", !!k);
+    if (k){
+      kstat.hidden = false; kstat.className = "kstat";
+      kstat.textContent = "✓ Connected — lookups pay from this Pollinations account.";
+    } else if (kstat.hidden === false){
+      kstat.className = "kstat bad";
+      kstat.textContent = "No key yet — connect above, or paste a key to keep going.";
+    }
+    if (k && pc && via !== "manual") { try { sessionStorage.setItem("wg_key", k); } catch(e){} }
+  }
+  if (pc){
+    pc.addEventListener("change", () => setKey(pc.apiKey || null, "connect"));
+    // already connected from a previous tab load? connect.js stores in sessionStorage itself
+  }
+  try {
+    const saved = sessionStorage.getItem("wg_key");
+    if (saved) setKey(saved, "stored");
+    if (pc && pc.apiKey) setKey(pc.apiKey, "connect");
+  } catch(e){}
+  $("#manualKey").addEventListener("input", e => {
+    const v = e.target.value.trim();
+    if (v.startsWith("sk_") || v.length === 0) setKey(v || null, "manual");
+  });
+
+  /* ---------- modes ---------- */
+  const modesEl = $("#modes");
+  Object.keys(MODES).forEach(k => {
+    const b = document.createElement("button");
+    b.className = "mode" + (k === "auto" ? " on" : "");
+    b.textContent = MODES[k].label;
+    b.onclick = () => { state.mode = k; document.querySelectorAll(".mode").forEach(x => x.classList.remove("on")); b.classList.add("on"); };
+    modesEl.appendChild(b);
+  });
+
+  /* ---------- camera ---------- */
+  const cam = $("#cam"), hint = $("#camHint");
+  let stream = null;
+  async function startCam(){
+    try {
+      hint.textContent = "Starting camera…";
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+      cam.srcObject = stream;
+      hint.textContent = "Point at something interesting";
+    } catch(e){
+      hint.textContent = "Camera unavailable — use “Use a photo…” instead (" + (e.name || "error") + ")";
+    }
+  }
+  function stopCam(){
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    stream = null; cam.srcObject = null;
+  }
+  startCam();
+  $("#camToggle").onclick = function(){
+    if (stream){ stopCam(); hint.textContent = "Camera stopped — tap “Start camera” to resume."; this.textContent = "Start camera"; }
+    else { startCam(); this.textContent = "Stop camera"; }
+  };
+  function downscale(dataUrl, max){
+    return new Promise(res => {
+      const im = new Image();
+      im.onload = () => {
+        const s = Math.min(1, max / Math.max(im.width, im.height));
+        if (s === 1) return res(dataUrl);
+        const c = document.createElement("canvas");
+        c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
+        c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+        res(c.toDataURL("image/jpeg", 0.85));
+      };
+      im.onerror = () => res(dataUrl);
+      im.src = dataUrl;
+    });
+  }
+  async function capture(){
+    if (stream && cam.videoWidth){
+      const c = document.createElement("canvas");
+      c.width = cam.videoWidth; c.height = cam.videoHeight;
+      c.getContext("2d").drawImage(cam, 0, 0);
+      const url = await downscale(c.toDataURL("image/jpeg", 0.9), 1600);
+      showImage(url);
+      $("#view").classList.remove("flash"); void $("#view").offsetWidth; $("#view").classList.add("flash");
+    }
+  }
+  $("#shutter").onclick = () => { if (stream) capture(); else $("#fileBtn").click(); };
+  $("#fileBtn").onclick = () => $("#fileIn").click();
+  $("#fileIn").onchange = async e => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const fr = new FileReader();
+    fr.onload = async () => showImage(await downscale(fr.result, 1600));
+    fr.readAsDataURL(f);
+    e.target.value = "";
+  };
+
+  /* ---------- API ---------- */
+  async function ask(messages){
+    if (!state.apiKey) throw new Error("No Pollinations key yet — connect your account or paste an sk_ key.");
+    const r = await fetch("https://gen.pollinations.ai/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + state.apiKey, "x-api-key": state.apiKey },
+      body: JSON.stringify({ model: $("#model").value, messages, temperature: 0.6, max_tokens: 900 })
+    });
+    if (!r.ok){
+      let msg = "HTTP " + r.status;
+      try { const d = await r.json(); msg = d && d.error && d.error.message || msg; } catch(e){}
+      if (r.status === 401) msg = "Key rejected — reconnect or paste a fresh sk_ key.";
+      if (r.status === 402) msg = "Balance looks empty — top up at enter.pollinations.ai, then retry.";
+      throw new Error(msg);
+    }
+    const d = await r.json();
+    return d.choices && d.choices[0] && d.choices[0].message ? d.choices[0].message.content : "(no content)";
+  }
+  function parseJSON(txt){
+    try { return JSON.parse(txt); } catch(e){}
+    const m = txt.match(/```(?:json)?\s*([\s\S]*?)```/);
+    if (m) { try { return JSON.parse(m[1]); } catch(e){} }
+    const a = txt.indexOf("{"), b = txt.lastIndexOf("}");
+    if (a >= 0 && b > a) { try { return JSON.parse(txt.slice(a, b + 1)); } catch(e){} }
+    return null;
+  }
+
+  /* ---------- render ---------- */
+  const result = $("#result"), chatEl = $("#chat");
+  function showImage(url){
+    state.image = url; state.history = [];
+    result.innerHTML = "<div class='thinking'>Captured. Warming up the lens…</div>";
+    chatEl.innerHTML = "";
+    analyze();
+  }
+  function identCard(imgUrl, d){
+    const H = (t) => t == null ? "" : t;
+    const facts = Array.isArray(d.facts) ? d.facts : (typeof d.facts === "string" ? [d.facts] : []);
+    let h = "<div class='imgstrip'><img src='" + imgUrl + "' alt='capture'><div class='cap'>Your capture — " + MODES[state.mode].label + " lens</div></div>";
+    h += "<div class='ident'>" + esc(H(d.id)) + "</div>";
+    if (d.aka) h += "<div class='status'>a.k.a. " + esc(H(d.aka)) + "</div>";
+    if (d.aka && !d.what) h += "";
+    if (d.what) h += "<div class='block'><h3>What you're looking at</h3><div>" + md(d.what) + "</div></div>";
+    if (facts.length) h += "<div class='block'><h3>Worth knowing</h3><ul>" + facts.map(f => "<li>" + md(f) + "</li>").join("") + "</ul></div>";
+    if (d.note) h += "<div class='block note'><h3>Field note</h3><div>" + md(d.note) + "</div></div>";
+    if (d.safety) h += "<div class='block safety'><h3>Good to know</h3><div>" + md(d.safety) + "</div></div>";
+    if (d.next) h += "<div class='block next'><h3>Now look for</h3><div>" + md(d.next) + "</div></div>";
+    h += actionsHTML(imgUrl);
+    return h;
+  }
+  function actionsHTML(imgUrl){
+    return "<div class='actions'>" +
+      "<button class='btn small' id='aSpeak'>🔊 Read it</button>" +
+      "<button class='btn small' id='aSave'>📌 Keep in journal</button>" +
+      "<button class='btn small ghost' id='aAgain'>↻ Re-look</button>" +
+      "</div>";
+  }
+  function esc(s){ return String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;" }[c])); }
+  function md(s){
+    let t = esc(String(s));
+    t = t.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`(.+?)`/g, "<code>$1</code>");
+    return t;
+  }
+  function bindActions(imgUrl, data){
+    const speak = $("#aSpeak"), save = $("#aSave"), again = $("#aAgain");
+    if (speak) speak.onclick = () => speakText(speak, data);
+    if (save) save.onclick = () => saveJournal(imgUrl, data, save);
+    if (again) again.onclick = analyze;
+  }
+  function speakText(btn, d){
+    const parts = [d.id, d.aka, d.what, (d.facts||[]).join(" "), d.note, d.safety, d.next].filter(Boolean);
+    if (!("speechSynthesis" in window)) { btn.textContent = "🔊 (voice not supported)"; return; }
+    if (speechSynthesis.speaking){ speechSynthesis.cancel(); btn.textContent = "🔊 Read it"; return; }
+    const u = new SpeechSynthesisUtterance(parts.join(". "));
+    u.onend = () => btn.textContent = "🔊 Read it";
+    u.oncancel = () => btn.textContent = "🔊 Read it";
+    speechSynthesis.speak(u);
+    btn.textContent = "⏹ Stop";
+  }
+  function saveJournal(imgUrl, data, btn){
+    try {
+      let j = JSON.parse(localStorage.getItem("wg_journal") || "[]");
+      j.unshift({ id: Date.now(), t: new Date().toLocaleString(), mode: MODES[state.mode].label, title: data.id || "Capture", what: (data.what||"").slice(0,300), img: imgUrl });
+      localStorage.setItem("wg_journal", JSON.stringify(j.slice(0, 40)));
+      renderJournal();
+      if (btn){ btn.textContent = "✓ Kept"; btn.disabled = true; }
+    } catch(e){}
+  }
+  function renderJournal(){
+    let j = [];
+    try { j = JSON.parse(localStorage.getItem("wg_journal") || "[]"); } catch(e){}
+    const box = $("#journal"), n = $("#jcount");
+    n.textContent = j.length ? "(" + j.length + ")" : "";
+    if (!j.length){ box.innerHTML = "<div class='empty' style='padding:14px 2px'>Nothing pinned yet. Captures you keep appear here.</div>"; return; }
+    box.innerHTML = "";
+    j.forEach(e => {
+      const row = document.createElement("div");
+      row.className = "jr";
+      row.innerHTML = "<img src='" + e.img + "' alt=''><div><div class='t'>" + esc(e.title) + "</div><div class='d'>" + esc(e.mode) + " · " + esc(e.t) + "</div></div><div class='x' title='Remove'>×</div>";
+      row.querySelector(".x").onclick = ev => { ev.stopPropagation(); j = j.filter(x => x.id !== e.id); localStorage.setItem("wg_journal", JSON.stringify(j)); renderJournal(); };
+      row.onclick = () => { state.image = e.img; state.history = []; chatEl.innerHTML = ""; result.innerHTML = ""; result.insertAdjacentHTML("beforeend", "<div class='imgstrip'><img src='" + e.img + "'><div class='cap'>From your journal — " + esc(e.mode) + "</div></div><div class='block'><h3>What was there</h3><div>" + esc(e.what) + "</div></div><div class='actions'><button class='btn small' id='aAsk'>Ask about it…</button></div>"); if ($("#aAsk")) $("#aAsk").onclick = () => { const inp = chatEl.querySelector("input"); if (inp) inp.focus(); }; };
+      box.appendChild(row);
+    });
+  }
+
+  /* ---------- analyze + chat ---------- */
+  async function analyze(){
+    if (!state.image) return;
+    state.busy = true;
+    result.innerHTML = "<div class='thinking'><span class='spin'></span> Studying the photo… (a few seconds)</div>";
+    const sys = MODES[state.mode].sys + " Reply with ONLY this JSON object, no prose around it: {\"id\":\"short name of what it is (or best guess)\",\"aka\":\"optional common/alternative name, omit if none\",\"what\":2-4 sentences: what this is and what's actually visible in the photo\",\"facts\":[3-5 concrete, interesting, non-identical facts worth knowing],\"note\":1-2 sentences of local color, context or a good question it raises\",\"safety\":1-2 sentences only if genuinely relevant (toxic, sharp, edible, dangerous, etiquette),\"next\":1-2 sentences: what to look for next or where to take this curiosity\"}";
+    const user = [ { type:"text", text:"Here is what I'm looking at. Identify and teach me." }, { type:"image_url", image_url:{ url: state.image } } ];
+    try {
+      const txt = await ask([ { role:"system", content: sys }, { role:"user", content: user } ]);
+      const d = parseJSON(txt) || { what: txt };
+      result.innerHTML = identCard(state.image, d);
+      bindActions(state.image, d);
+      state.history = [ {role:"system",content:sys}, {role:"user",content:user}, {role:"assistant",content:txt} ];
+      chatEl.innerHTML = askHTML();
+      bindAsk();
+    } catch(e){
+      result.innerHTML = "<div class='errbox'>" + esc(e.message) + "</div>";
+      state.busy = false;
+      return;
+    }
+    state.busy = false;
+  }
+  function askHTML(){
+    return "<div class='chat'><h2 style='margin-bottom:6px'>Keep asking</h2>" +
+      "<div id='msgs'></div>" +
+      "<div class='ask'><input id='q' placeholder='Ask anything about what you just saw…' autocomplete='off'><button class='btn primary small' id='qgo'>Ask</button></div></div>";
+  }
+  function addMsg(who, txt){
+    const box = $("#msgs");
+    const m = document.createElement("div");
+    m.className = "msg " + who;
+    m.innerHTML = "<div class='who'>" + (who === "user" ? "You" : "Glass") + "</div><div class='txt'>" + esc(txt) + "</div>";
+    box.appendChild(m);
+    m.scrollIntoView({ block:"nearest" });
+  }
+  async function bindAsk(){
+    const q = $("#q"), go = $("#qgo");
+    if (!q || !go) return;
+    const fire = async () => {
+      const v = q.value.trim();
+      if (!v || state.busy) return;
+      q.value = "";
+      addMsg("user", v);
+      const holder = document.createElement("div");
+      holder.className = "msg"; holder.innerHTML = "<div class='who'>Glass</div><div class='txt'><span class='spin'></span></div>";
+      $("#msgs").appendChild(holder);
+      state.busy = true;
+      try {
+        const msgs = state.history.concat([ { role:"user", content: v } ]);
+        const txt = await ask(msgs.slice(0, 12));
+        state.history.push({ role:"user", content:v }, { role:"assistant", content:txt });
+        holder.querySelector(".txt").innerHTML = esc(txt);
+      } catch(e){
+        holder.querySelector(".txt").innerHTML = "<span style='color:var(--danger)'>" + esc(e.message) + "</span>";
+      }
+      state.busy = false;
+    };
+    go.onclick = fire;
+    q.addEventListener("keydown", e => { if (e.key === "Enter") fire(); });
+  }
+
+  renderJournal();
+})();
+</script>
+</body>
+</html>
