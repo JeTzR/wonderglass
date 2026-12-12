@@ -1,6 +1,6 @@
 # Wonderglass
 
-Point your camera at anything — a rock, a plant, the sky, a building, a meal — and Wonderglass identifies it and teaches you about it.
+Point your camera at anything — a rock, a plant, the sky, a building, a meal — and Wonderglass identifies it and teaches you about it
 
 - **Lens modes** — Auto, Rocks & earth, Plants & wildlife, Sky & weather, Buildings, Food, Things
 - **Follow-up chat** — keep asking about whatever you just saw
