@@ -153,7 +153,7 @@
         </select>
       </div>
       <div id="connect">
-        <div class="txt"><b>Connect your Pollinations account</b> to pay for lookups from your own balance — or paste an <code>sk_</code> key below.</div>
+        <div class="txt"><b>Connect your Pollinations account</b> to pay for lookups from your own balance.</div>
         <polli-connect
           label="Connect Pollinations"
           budget="10"
@@ -164,10 +164,6 @@
         </polli-connect>
       </div>
       <div class="kstat" id="kstat" hidden></div>
-      <details>
-        <summary>Advanced — paste an sk_ key</summary>
-        <input id="manualKey" type="password" placeholder="sk_… (kept in this tab only)" autocomplete="off">
-      </details>
       <div class="cost">Lookups are billed to the connected Pollinations balance at the model's text rates (image input included).</div>
     </div>
 
@@ -223,9 +219,9 @@
       kstat.textContent = "✓ Connected — lookups pay from this Pollinations account.";
     } else if (kstat.hidden === false){
       kstat.className = "kstat bad";
-      kstat.textContent = "No key yet — connect above, or paste a key to keep going.";
+      kstat.textContent = "No key yet — connect your Pollinations account above.";
     }
-    if (k && pc && via !== "manual") { try { sessionStorage.setItem("wg_key", k); } catch(e){} }
+    if (k && pc) { try { sessionStorage.setItem("wg_key", k); } catch(e){} }
   }
   if (pc){
     pc.addEventListener("change", () => setKey(pc.apiKey || null, "connect"));
@@ -236,10 +232,6 @@
     if (saved) setKey(saved, "stored");
     if (pc && pc.apiKey) setKey(pc.apiKey, "connect");
   } catch(e){}
-  $("#manualKey").addEventListener("input", e => {
-    const v = e.target.value.trim();
-    if (v.startsWith("sk_") || v.length === 0) setKey(v || null, "manual");
-  });
 
   /* ---------- modes ---------- */
   const modesEl = $("#modes");
@@ -311,7 +303,7 @@
 
   /* ---------- API ---------- */
   async function ask(messages){
-    if (!state.apiKey) throw new Error("No Pollinations key yet — connect your account or paste an sk_ key.");
+    if (!state.apiKey) throw new Error("No Pollinations key yet — connect your Pollinations account.");
     const r = await fetch("https://gen.pollinations.ai/v1/chat/completions", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + state.apiKey, "x-api-key": state.apiKey },
@@ -320,7 +312,7 @@
     if (!r.ok){
       let msg = "HTTP " + r.status;
       try { const d = await r.json(); msg = d && d.error && d.error.message || msg; } catch(e){}
-      if (r.status === 401) msg = "Key rejected — reconnect or paste a fresh sk_ key.";
+      if (r.status === 401) msg = "Key rejected — reconnect your Pollinations account.";
       if (r.status === 402) msg = "Balance looks empty — top up at enter.pollinations.ai, then retry.";
       throw new Error(msg);
     }
